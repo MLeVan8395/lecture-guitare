@@ -19,6 +19,13 @@
 //                   et ton de la sous-dominante ; "tous" les cinq tons voisins. L'armure ne change pas :
 //                   les notes nouvelles s'écrivent avec des altérations accidentelles.
 //    articulations: "none", "stacc" (piqué), "acc" (accent), "marc" (chevron), "mix" (mélangées)
+//    motifs       : motifs de la boîte à outils, chaque niveau garde les précédents. 0 aucun (mouvement libre) ;
+//                   1 gammes en groupes de 3 et de 4 ; 2 + tierces alternées, arpèges brisés par 3 ;
+//                   3 + quartes, approches chromatiques (par en dessous, par au-dessus) ;
+//                   4 + enclosures (diatonique au-dessus et chromatique en dessous, chromatique des deux côtés,
+//                   double chromatique en dessous, bebop). Les approches et enclosures demandent des croches au moins.
+//  L'accompagnement (pop, funk, reggae, swing) se choisit à côté du niveau : la partition suit alors une grille d'accords
+//  écrite au-dessus de la portée ; aux niveaux en noires ou plus lentes, la même grille de 4 accords sert tout du long.
 //
 //  LECTURE DE GRILLE
 //    accords      : 1 accords ouverts, 2 ouverts et accords 7, 3 power chords, 4 majeurs et mineurs toutes
@@ -34,22 +41,22 @@ notes:[
  {t:"1re position, C, blanches", zones:["p0"], armures:[0], rythme:2, intervalle:1},
  {t:"1re position, C, noires, notes voisines", zones:["p0"], armures:[0], rythme:3, intervalle:1},
  {t:"1re position, C, noires, sauts de tierce", zones:["p0"], armures:[0], rythme:3, intervalle:2},
- {t:"1re position, C, G ou F, noires", zones:["p0"], armures:[0,1,-1], rythme:3, intervalle:2},
- {t:"1re position, C, G ou F, croches", zones:["p0"], armures:[0,1,-1], rythme:4, intervalle:2},
- {t:"1re position, jusqu'à 2 altérations, croches", zones:["p0"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4},
- {t:"1re position, jusqu'à 2 altérations, croches, modulation au relatif mineur", zones:["p0"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4, modulations:"rel"},
- {t:"Cases 2 à 5, C, G ou D, noires", zones:["p2"], armures:[0,1,2], rythme:3, intervalle:2},
- {t:"Cases 2 à 5, jusqu'à 2 altérations, croches, modulation au relatif mineur", zones:["p2"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4, modulations:"rel"},
- {t:"5e position, C, G ou F, noires", zones:["p5"], armures:[0,1,-1], rythme:3, intervalle:2},
- {t:"5e position, jusqu'à 3 altérations, croches, modulation au relatif mineur", zones:["p5"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:4, modulations:"rel"},
- {t:"1re position, cases 2 à 5 ou 5e position, jusqu'à 3 altérations, croches avec articulations, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:5, modulations:"vois", articulations:"mix"},
- {t:"7e position, jusqu'à 2 altérations, croches", zones:["p7"], armures:[0,1,-1,2,-2], rythme:4, intervalle:3},
- {t:"De la 1re à la 7e position, jusqu'à 4 altérations, triolets de croches, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5","p7"], armures:[0,1,-1,2,-2,3,-3,4,-4], rythme:6, intervalle:5, modulations:"vois"},
- {t:"Cases 9 à 12, jusqu'à 3 altérations, croches", zones:["p9"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:4},
- {t:"Le long d'une seule corde, C, G ou F, noires", zones:["s1","s2","s3","s4","s5","s6"], armures:[0,1,-1], rythme:3, intervalle:3},
- {t:"Tout le manche, jusqu'à 4 altérations, doubles croches, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5","p7","p9"], armures:[0,1,-1,2,-2,3,-3,4,-4], rythme:7, intervalle:5, modulations:"vois"},
- {t:"Tout le manche, jusqu'à 5 altérations, toutes les valeurs rythmiques, modulations vers tous les tons voisins", zones:["p0","p2","p5","p7","p9"], armures:[0,1,-1,2,-2,3,-3,4,-4,5,-5], rythme:8, intervalle:7, modulations:"tous", articulations:"mix"},
- {t:"Tout le manche, toutes les valeurs rythmiques, changements d'armure en cours de route", zones:["p0","p2","p5","p7","p9"], armures:"change", rythme:8, intervalle:7, articulations:"mix"}
+ {t:"1re position, C, G ou F, noires, gammes en groupes de 3 et de 4", zones:["p0"], armures:[0,1,-1], rythme:3, intervalle:2, motifs:1},
+ {t:"1re position, C, G ou F, croches, gammes en groupes de 3 et de 4", zones:["p0"], armures:[0,1,-1], rythme:4, intervalle:2, motifs:1},
+ {t:"1re position, jusqu'à 2 altérations, croches, tierces alternées et arpèges brisés", zones:["p0"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4, motifs:2},
+ {t:"1re position, jusqu'à 2 altérations, croches, modulation au relatif mineur", zones:["p0"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4, modulations:"rel", motifs:2},
+ {t:"Cases 2 à 5, C, G ou D, noires, gammes en groupes de 3 et de 4", zones:["p2"], armures:[0,1,2], rythme:3, intervalle:2, motifs:1},
+ {t:"Cases 2 à 5, jusqu'à 2 altérations, croches, modulation au relatif mineur", zones:["p2"], armures:[0,1,-1,2,-2], rythme:4, intervalle:4, modulations:"rel", motifs:2},
+ {t:"5e position, C, G ou F, noires, gammes en groupes de 3 et de 4", zones:["p5"], armures:[0,1,-1], rythme:3, intervalle:2, motifs:1},
+ {t:"5e position, jusqu'à 3 altérations, croches, modulation au relatif mineur", zones:["p5"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:4, modulations:"rel", motifs:2},
+ {t:"1re position, cases 2 à 5 ou 5e position, jusqu'à 3 altérations, croches avec articulations, quartes et approches chromatiques, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:5, modulations:"vois", articulations:"mix", motifs:3},
+ {t:"7e position, jusqu'à 2 altérations, croches, tierces alternées et arpèges brisés", zones:["p7"], armures:[0,1,-1,2,-2], rythme:4, intervalle:3, motifs:2},
+ {t:"De la 1re à la 7e position, jusqu'à 4 altérations, triolets de croches, quartes et approches chromatiques, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5","p7"], armures:[0,1,-1,2,-2,3,-3,4,-4], rythme:6, intervalle:5, modulations:"vois", motifs:3},
+ {t:"Cases 9 à 12, jusqu'à 3 altérations, croches, tierces alternées et arpèges brisés", zones:["p9"], armures:[0,1,-1,2,-2,3,-3], rythme:4, intervalle:4, motifs:2},
+ {t:"Le long d'une seule corde, C, G ou F, noires, gammes en groupes de 3 et de 4", zones:["s1","s2","s3","s4","s5","s6"], armures:[0,1,-1], rythme:3, intervalle:3, motifs:1},
+ {t:"Tout le manche, jusqu'à 4 altérations, doubles croches, enclosures, modulations à la dominante et à la sous-dominante", zones:["p0","p2","p5","p7","p9"], armures:[0,1,-1,2,-2,3,-3,4,-4], rythme:7, intervalle:5, modulations:"vois", motifs:4},
+ {t:"Tout le manche, jusqu'à 5 altérations, toutes les valeurs rythmiques, enclosures, modulations vers tous les tons voisins", zones:["p0","p2","p5","p7","p9"], armures:[0,1,-1,2,-2,3,-3,4,-4,5,-5], rythme:8, intervalle:7, modulations:"tous", articulations:"mix", motifs:4},
+ {t:"Tout le manche, toutes les valeurs rythmiques, enclosures, changements d'armure en cours de route", zones:["p0","p2","p5","p7","p9"], armures:"change", rythme:8, intervalle:7, articulations:"mix", motifs:4}
 ],
 grille:[
  {t:"Accords ouverts, rondes, un accord pour 2 mesures", accords:1, rythme:1, parMesure:"0.5"},

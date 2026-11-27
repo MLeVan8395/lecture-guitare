@@ -172,7 +172,7 @@ label.chk input{width:18px;height:18px;accent-color:var(--accent)}
 </section>
 
 </main>
-<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Guitare · <span id="appver">version 16</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · Passages de J.-S. Bach : saisies du <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> (domaine public et CC BY-SA 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
+<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Guitare · <span id="appver">version 17</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · Passages de J.-S. Bach : saisies du <a href="https://www.mutopiaproject.org" target="_blank" rel="noopener">Mutopia Project</a> (domaine public et CC BY-SA 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
 <script src="contenu/formes.js"></script>
 <script src="contenu/repertoire.js"></script>
 <script src="contenu/phrases.js"></script>
@@ -516,6 +516,8 @@ const LAREAS=[['p0','1re position : cordes à vide et cases 1 à 3',0,3],['p2','
 const LRYTO=[[1,'Rondes seulement'],[2,'Jusqu\'aux blanches'],[3,'Jusqu\'aux noires'],[4,'Jusqu\'aux croches'],[6,'Jusqu\'aux triolets de croches'],[7,'Jusqu\'aux doubles croches'],[8,'Tout mélangé (croches, triolets, doubles croches)']];
 const LARTO=[['none','Aucune'],['stacc','Piqué'],['acc','Accent'],['marc','Chevron (marcato)'],['mix','Mélangées']];
 const TRSIGS=[0,-1,-2,-3,-4,-5,-6,5,4,3,2,1]; // les 12 tonalités, dans l'ordre du cycle des quartes
+// motifs de la boîte à outils, du plus simple au plus riche (chaque choix garde les précédents)
+const LMOTO=[['0','Aucun : mouvement libre'],['1','Gammes en groupes de 3 et de 4'],['2','+ tierces alternées, arpèges brisés'],['3','+ quartes, approches chromatiques'],['4','+ enclosures (dont la double chromatique bebop)']];
 const LMODO=[['none','Aucune'],['rel','Vers le relatif mineur'],['vois','Relatif mineur, dominante et sous-dominante'],['tous','Tous les tons voisins']];
 const LINTO=[[1,'Seconde'],[2,'Tierce'],[3,'Quarte'],[4,'Quinte'],[5,'Sixte'],[6,'Septième'],[7,'Octave']];
 // pas mélodiques (en degrés : 1 = seconde, 2 = tierce…) et leur poids, selon le niveau
@@ -583,7 +585,8 @@ function genBar(niv,opt){
   LASTREST=typeof out[out.length-1]==='number'&&out[out.length-1]<0;
   return out;}
 function wpick(ws){let t=ws.reduce((a,w)=>a+w[1],0),r=Math.random()*t;for(const w of ws){r-=w[1];if(r<=0)return w[0];}return ws[0][0];}
-function lectureMelody(area,key,chrom,niv,maxi,art,att,modu){
+// x : {harm} grille d'accords sous la mélodie (pour l'accompagnement), {chord4} accords à 4 sons, {motif} 0 à 4, motifs de la boîte à outils
+function lectureMelody(area,key,chrom,niv,maxi,art,att,modu,x){x=x||{};const HARM=!!x.harm,MOT=x.motif||0;
   // notes jouables dans la zone, regroupées par hauteur
   const A=LAREAS.find(a=>a[0]===area)||LAREAS[0],cells=[];
   if(A[0][0]==='s'){const s=+A[0][1];for(let fr=0;fr<=12;fr++)cells.push({s,fr});}
@@ -614,14 +617,21 @@ function lectureMelody(area,key,chrom,niv,maxi,art,att,modu){
   let idx=startTonic(),dir=Math.random()<.5?1:-1,plan=null,resolve=0;
   const at=p=>S.findIndex(n=>n.p===p);
   // matériau mélodique : gamme, gamme brisée en tierces, arpège (I, IV ou V), ou mouvement libre
+  // motifs (boîte à outils) : 1 groupes de 3 et 4 ; 2 + tierces alternées, arpèges brisés par 3 ; 3 + quartes ; 4 : les mêmes (les enclosures sont des cellules, plus bas)
+  // chaque motif est une suite d'écarts en degrés, répétée : groupes de 3 (1 2 3, 2 3 4…), tierces alternées (1 3, 4 2, 3 5…), arpège brisé (1 3 5, 3 5 7…), quartes (1 4, 2 5…)
+  const STEPS={g3:[1,1,-1],g4:[1,1,1,-2],t3a:[2,1,-2,1],arpb:[2,2,-2],quartes:[3,-2]};
   const newPlan=()=>{const W=[['gamme',3],['libre',2]];if(maxi>=2)W.push(['tierces',2]);if(maxi>=3)W.push(['arpege',2.5]);
+    if(MOT>=1){W.push(['g3',2.5]);if(maxi>=2)W.push(['g4',2]);}
+    if(MOT>=2&&maxi>=2){W.push(['t3a',2],['arpb',1.8]);}
+    if(MOT>=3&&maxi>=3)W.push(['quartes',1.5]);
     const t=wpick(W.map(w=>[w[0],w[1]]));if(S[idx].p>=S[S.length-1].p-3)dir=-1;else if(S[idx].p<=S[0].p+3)dir=1;else if(Math.random()<.35)dir=-dir;
-    return {t,left:t==='libre'?rnd([2,3]):rnd([4,5,6,7,8]),ph:0,ch:rnd([0,0,3,4])};};
+    return {t,left:t==='libre'?rnd([2,3]):STEPS[t]?STEPS[t].length*rnd([2,3]):rnd([4,5,6,7,8]),ph:0,ch:rnd([0,0,3,4])};};
   const nextIdx=()=>{
     if(resolve){const j=at(S[idx].p+resolve);resolve=0;if(j>=0)return j;}
     for(let tries=0;tries<3;tries++){
       if(!plan||plan.left<=0)plan=newPlan();plan.left--;const p0=S[idx].p;let target=null;
       if(plan.t==='gamme')target=p0+dir;
+      else if(STEPS[plan.t]){const st=STEPS[plan.t];target=p0+st[plan.ph%st.length]*dir;plan.ph++;}
       else if(plan.t==='tierces'){target=p0+(plan.ph%2===0?2*dir:-dir);plan.ph++;}
       else if(plan.t==='arpege'){const tones=[0,2,4].map(x=>(x+plan.ch)%7),dg=p=>mod(p-S[startTonic()].p,7);
         for(let q=1;q<=4;q++){if(tones.includes(dg(p0+q*dir))){target=p0+q*dir;break;}}}
@@ -630,6 +640,38 @@ function lectureMelody(area,key,chrom,niv,maxi,art,att,modu){
       if(target!==null&&Math.abs(target-p0)<=maxi){const j=at(target);if(j>=0)return j;}
       dir=-dir;plan=null;}
     const j=at(S[idx].p+dir)>=0?at(S[idx].p+dir):at(S[idx].p-dir);return j>=0?j:idx;};
+  // ---- grille d'accords : un accord par mesure, construit sur la gamme du moment (ton principal, ton voisin ou relatif mineur)
+  // grilles de 4 mesures, en degrés (0 = I) ; aux niveaux simples, la même grille de 4 accords tout du long
+  const PROG_MAJ=[[0,5,1,4],[0,3,4,0],[1,4,0,0],[0,4,5,3],[0,3,1,4],[5,3,0,4],[0,3,0,4]],PROG_MIN=[[0,3,4,0],[0,5,3,4],[0,3,0,4]].concat(x.chord4?[[1,4,0,0]]:[]);
+  const fixedProg=!!x.fixedProg;let prog=null,progPos=0,chordPos=null,lastTon='';
+  const degPc=d=>{const n=S.find(q=>q.deg===mod(d,7));return n?mod(n.m,12):null;},degNote=d=>S.find(q=>q.deg===mod(d,7));
+  const chordOn=d=>{const r=degPc(d),t3=degPc(d+2),t5=degPc(d+4),t7=degPc(d+6),i3=mod(t3-r,12),i5=mod(t5-r,12),i7=mod(t7-r,12),n=degNote(d);
+    let q=i3===4&&i5===7?'':i3===3&&i5===7?'m':i3===3&&i5===6?'dim':'aug';
+    if(x.chord4)q=q===''?(i7===11?'Maj7':'7'):q==='m'?'m7':q==='dim'?(i7===10?'m7♭5':'dim7'):q;
+    if(q==='dim'||q==='aug')return null;
+    const name='CDEFGAB'[n.L]+(n.a>0?'♯':n.a<0?'♭':'')+q,pcs=[r,t3,t5].concat(x.chord4?[t7]:[]);
+    const sh=chordShape(name,5,chordPos);if(!sh||!sh.pl)return null;chordPos=sh.c!==undefined?sh.c:chordPos;return {name,pl:sh.pl,f:sh.f,pcs};};
+  const barChord=()=>{const ton=K[3]+':'+T[0]+':'+T[1],minor=!!T[1];
+    if(!prog||ton!==lastTon||(!fixedProg&&progPos>=4)){if(!(fixedProg&&prog&&ton===lastTon)){prog=rnd(minor?PROG_MIN:PROG_MAJ);}progPos=0;lastTon=ton;}
+    let c=null;for(let k=0;k<4&&!c;k++)c=chordOn(prog[(progPos+k)%4]);progPos++;if(progPos>=4&&fixedProg)progPos=0;return c||chordOn(0);};
+  let CH=null,forceIdx=null;const isCT=j=>!CH||CH.pcs.includes(mod(S[j].m,12));
+  // note jouable (m) écrite avec la lettre L : altération et position sur la portée
+  const spellAt=(m,L)=>{let a=mod(mod(m,12)-NAT[L],12);if(a>6)a-=12;if(Math.abs(a)>1)return null;const o=Math.round((m+12-a-NAT[L])/12)-1;return {m,L,a,p:o*7+L};};
+  // cellules (boîte à outils) : approche chromatique par en dessous ou par au-dessus (niveau 3), enclosures (niveau 4) ; la note cible tombe sur le temps
+  const CELLS=MOT>=4?['apb','aph','enc1','enc2','enc3']:MOT>=3?['apb','aph']:[];
+  const makeCell=(slots,j,prevP)=>{
+    if(!CELLS.length||Math.random()>(MOT>=4?.32:.24))return null;const type=rnd(CELLS),k=type.startsWith('enc')?2:1,tgtSl=slots[j+k];
+    if(!tgtSl||tgtSl.rest||tgtSl.tieStart)return null;
+    for(let q=j;q<j+k;q++){const sq=slots[q];if(sq.rest||sq.tieStart||sq.tieNext||sq.d>.5)return null;}
+    let bt=0;for(let q=0;q<j+k;q++)bt+=slots[q].d;if(Math.abs(bt-Math.round(bt))>1e-6)return null; // la cible tombe sur un temps
+    const cands=[];for(let d=-3;d<=3;d++){const ti=at(S[idx].p+d);if(ti>=0&&d!==0&&isCT(ti)&&(!CH?[0,2,4].includes(S[ti].deg):true))cands.push(ti);}
+    if(!cands.length)return null;const ti=rnd(cands),t=S[ti],up=S[ti+1];
+    const below=d=>spellAt(t.m-d,mod(t.L-1,7))||spellAt(t.m-d,t.L),above=d=>spellAt(t.m+d,mod(t.L+1,7))||spellAt(t.m+d,t.L);
+    const ap=type==='apb'?[below(1)]:type==='aph'?[above(1)]:type==='enc1'?[up?{m:up.m,L:up.L,a:up.a,p:up.p}:null,below(1)]:type==='enc2'?[above(1),below(1)]:[below(2),below(1)];
+    if(ap.some(n=>!n||!by[n.m]||n.m===t.m))return null;
+    if(prevP!==null&&Math.abs(ap[0].p-prevP)>maxi)return null;
+    if(ap.length>1&&Math.abs(ap[1].p-ap[0].p)>Math.max(maxi,2))return null;
+    return {ap,ti,k};};
   return i=>{
     while(notes.length<=i){
       if(chrom&&kLeft<=0){const ki=KORD.indexOf(K),nb=[KORD[ki-1],KORD[ki+1]].filter(Boolean);const p=S[idx].p;K=rnd(nb);S=scaleOf(K);idx=nearIdx(p);plan=null;kLeft=kLen=rnd([4,8]);}
@@ -640,10 +682,26 @@ function lectureMelody(area,key,chrom,niv,maxi,art,att,modu){
         S=scaleOf(keyBySig(K[3]+T[0]),T[1]);idx=nearIdx(p);plan=null;mLeft=rnd([2,4]);}
       mLeft--;
       const ton=T[0]===0&&!T[1]?null:(T[1]?MINN:MAJN)[K[3]+T[0]+6]+(T[1]?' mineur':' majeur'),curAlt=new Set();
-      const slots=bar();const b=bars++;let beat=0;
+      const slots=bar();const b=bars++;let beat=0,cellQ=[];const bacc={}; // bacc : altération en cours dans la mesure, par ligne de portée
+      CH=HARM?barChord():null;const chordObj=CH?{name:CH.name,pl:CH.pl,f:CH.f}:null,first=notes.length;
+      const prevP=()=>{for(let q=notes.length-1;q>=0;q--)if(!notes[q].rest)return notes[q].p;return null;};
+      const push=(n,sl)=>{ // une note, avec l'altération écrite selon l'armure et ce qui précède dans la mesure
+        const pp=n.p,alt=n.a!==sigAlt(K,n.L);if(alt)curAlt.add(pp);
+        const showAcc=!sl.tieStart&&(bacc[pp]!==undefined?n.a!==bacc[pp]:(alt||lastAlt.has(pp)));if(!sl.tieStart)bacc[pp]=n.a;
+        const long=sl.d>=1||sl.tieNext,arc=art==='none'||!long||sl.tieStart?null:art==='mix'?rnd(['stacc','acc','marc']):art,ar=arc==='stacc'&&(sl.tieNext||sl.d>1.5)?'acc':arc;
+        notes.push({i:notes.length,art:ar,tieNext:!!sl.tieNext,tied:!!sl.tieStart,m:n.m,L:n.L,a:n.a,p:pp,d:sl.d,d12:Math.round(sl.d*12),bar:b,beat,name:LET[n.L]+accTxt(n.a),locs:by[n.m]||[],showAcc,key:K,ton,chord:chordObj,ch:HARM,chLen:4});};
       slots.forEach((sl,j)=>{
-        if(sl.rest){notes.push({i:notes.length,rest:true,p:34,d:sl.d,d12:Math.round(sl.d*12),bar:b,beat,name:'silence',locs:[],key:K});beat=Math.round((beat+sl.d)*12)/12;return;}
-        if(notes.some(n=>!n.rest)&&!sl.tieStart)idx=nextIdx();
+        if(sl.rest){notes.push({i:notes.length,rest:true,p:34,d:sl.d,d12:Math.round(sl.d*12),bar:b,beat,name:'silence',locs:[],key:K,chord:chordObj,ch:HARM,chLen:4});beat=Math.round((beat+sl.d)*12)/12;return;}
+        // cellule en cours (approche, enclosure) : ses notes, puis la note cible sur le temps
+        if(cellQ.length){push(cellQ.shift(),sl);beat=Math.round((beat+sl.d)*12)/12;return;}
+        if(!sl.tieStart&&notes.some(n=>!n.rest)&&forceIdx===null){const c=makeCell(slots,j,prevP());if(c){cellQ=c.ap.slice(1);forceIdx=c.ti;push(c.ap[0],sl);beat=Math.round((beat+sl.d)*12)/12;return;}}
+        if(forceIdx!==null&&!sl.tieStart){idx=forceIdx;forceIdx=null;}
+        else if(notes.some(n=>!n.rest)&&!sl.tieStart){idx=nextIdx();
+          // temps forts (1er et 3e temps) : une note de l'accord, la plus proche, sans dépasser le saut permis
+          if(CH&&(Math.abs(beat)<1e-6||Math.abs(beat-2)<1e-6)&&!isCT(idx)){const pv=prevP();let bj=-1;
+            for(let d=1;d<=3&&bj<0;d++)for(const sg of [1,-1]){const j2=at(S[idx].p+sg*d);if(j2>=0&&isCT(j2)&&(pv===null||Math.abs(S[j2].p-pv)<=maxi)){bj=j2;break;}}
+            if(bj>=0){idx=bj;plan=null;}}}
+        else if(CH&&!notes.some(n=>!n.rest)&&!isCT(idx)){for(let d=1;d<=3;d++){const j2=[at(S[idx].p+d),at(S[idx].p-d)].find(q=>q>=0&&isCT(q));if(j2!==undefined){idx=j2;break;}}}
         const N=S[idx];let m=N.m,a=N.a;const L=N.L;
         if(chrom){ // altération de passage (dièse en montant, bémol en descendant), seulement sur une note naturelle à l'armure, jamais mi♯, si♯, do♭, fa♭ ; elle se résout par degré conjoint
           if(sl.used[L]!==undefined)a=sl.used[L];
@@ -651,16 +709,11 @@ function lectureMelody(area,key,chrom,niv,maxi,art,att,modu){
             if(!bad.includes(L)&&by[m+aa]&&at(N.p+dir)>=0){a=aa;resolve=dir;}}
           if(a!==N.a&&!by[N.m+(a-N.a)])a=N.a;
           sl.used[L]=a;m=N.m+(a-N.a);}
-        const o=Math.round((m+12-a-NAT[L])/12)-1;
-        // articulations seulement sur les noires et les valeurs plus longues, ou sur deux croches liées (syncope) ; jamais sur une croche seule
-        const long=sl.d>=1||sl.tieNext,arc=art==='none'||!long||sl.tieStart?null:art==='mix'?rnd(['stacc','acc','marc']):art;
-        const ar=arc==='stacc'&&(sl.tieNext||sl.d>1.5)?'acc':arc; // pas de piqué sur une note liée ou une valeur longue
-        // l'altération s'écrit une fois par mesure et par hauteur ; après une mesure où la note était altérée, on rappelle l'altération de l'armure (précaution)
-        const pp=o*7+L,alt=a!==sigAlt(K,L);if(alt)curAlt.add(pp);
-        const showAcc=!sl.tieStart&&(alt||lastAlt.has(pp))&&!sl['shown'+pp+':'+a];
-        notes.push({i:notes.length,art:ar,tieNext:!!sl.tieNext,tied:!!sl.tieStart,m,L,a,p:pp,d:sl.d,d12:Math.round(sl.d*12),bar:b,beat,name:LET[L]+accTxt(a),locs:by[m]||[],showAcc,key:K,ton});
-        if(showAcc)slots.forEach(x=>x['shown'+pp+':'+a]=1);
+        // articulations seulement sur les noires et les valeurs plus longues, ou sur deux croches liées (syncope) ; pas de piqué sur une note liée ou longue
+        // l'altération s'écrit une fois par mesure et par ligne ; après une mesure où la note était altérée, on rappelle l'altération de l'armure (précaution)
+        const o=Math.round((m+12-a-NAT[L])/12)-1;push({m,L,a,p:o*7+L},sl);
         beat=Math.round((beat+sl.d)*12)/12;});
+      if(chordObj&&notes[first])notes[first].chordName=CH.name; // nom de l'accord au début de la mesure
       lastAlt=curAlt;
       markPicks(notes.filter(n=>n.bar===b));
     }
@@ -807,22 +860,22 @@ function drawStaff(get,curIdx,key,chrom,swing,showPick,met){met=met||[4,4];
 }
 GAMES.push({id:'lecture',titre:'Lecture de notes',
   desc:'Lis et joue chaque note en rythme : la note en cours est en corail, la réponse s\'affiche ensuite sur le manche. Quatre mesures sont toujours visibles, pour lire en avance. « Niveaux » : une progression toute faite, de la 1re position en rondes jusqu\'à tout le manche avec modulations. « Réglages libres » : tu règles tout toi-même, ou tu lis un passage de Bach ou une phrase originale dans le style bebop.',
-  opts:()=>opt('gRep','Partition',[['','Notes au hasard (partition générée)']].concat(REP.map(p=>[p.id,esc(p.c+' : '+p.t+(p.mes?' ('+p.mes+')':''))])),'')+opt('gTr','Tonalité de la phrase (bebop)',[['orig','Tonalité d\'origine'],['rnd','Au hasard, une autre à chaque fois']].concat(TRSIGS.map(n=>[n,MAJN[n+6]])),'orig')+opt('gAccN','Accompagnement (phrases avec accords)',[['none','Aucun : métronome seul'],['swing2','Jazz : orgue, contrebasse, batterie']],'swing2')+opt('gArea','Où jouer',LAREAS.map(a=>[a[0],a[1]]),'p0')+opt('gTon','Notes',LKEYS.map((k,i)=>[i,k[3]===0?'Tonalité de C (sans altération)':'Tonalité de '+k[0]+' ('+Math.abs(k[3])+(k[3]>0?' dièse':' bémol')+(Math.abs(k[3])>1?'s':'')+')']).concat([['chrom','Plusieurs tonalités (changements d\'armure, quelques altérations)']]),0)
-    +opt('gMod','Modulations (altérations accidentelles)',LMODO,'none')
+  opts:()=>opt('gRep','Partition',[['','Notes au hasard (partition générée)']].concat(REP.map(p=>[p.id,esc(p.c+' : '+p.t+(p.mes?' ('+p.mes+')':''))])),'')+opt('gTr','Tonalité de la phrase (bebop)',[['orig','Tonalité d\'origine'],['rnd','Au hasard, une autre à chaque fois']].concat(TRSIGS.map(n=>[n,MAJN[n+6]])),'orig')+opt('gAccN','Accompagnement',ACCOPTS,'none')+opt('gArea','Où jouer',LAREAS.map(a=>[a[0],a[1]]),'p0')+opt('gTon','Notes',LKEYS.map((k,i)=>[i,k[3]===0?'Tonalité de C (sans altération)':'Tonalité de '+k[0]+' ('+Math.abs(k[3])+(k[3]>0?' dièse':' bémol')+(Math.abs(k[3])>1?'s':'')+')']).concat([['chrom','Plusieurs tonalités (changements d\'armure, quelques altérations)']]),0)
+    +opt('gMod','Modulations (altérations accidentelles)',LMODO,'none')+opt('gMotif','Motifs (boîte à outils)',LMOTO,'0')
     +opt('gNiv','Valeurs rythmiques',LRYTO,1)+opt('gAtt','Attaques par mesure',[['var','Sans limite']].concat([1,2,3,4,5,6,7,8].map(n=>[n,(n>1?n+' au plus':'1 seule')])),'var')+opt('gInt','Intervalle maximal',LINTO,2)+opt('gArt','Articulations',LARTO,'none')+opt('gPick','Sens du médiator',[['show','Affiché (⊓ vers le bas, V vers le haut)'],['hide','Caché']],'show')+opt('gRev','Réponse sur le manche',REV,'0.5')+'<label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="gSnd" checked> Entendre la note (jouée en même temps que toi)</label>',
   // avec un passage du répertoire, les réglages qui fabriquent la partition (tonalité, rythme, intervalle, articulations, swing) n'ont plus d'effet
   sync:()=>{const P=REP.find(p=>p.id===val('gRep')),on=!!P;['gTon','gNiv','gAtt','gInt','gArt'].forEach(id=>{if($(id))$(id).disabled=on;});if($('gMod'))$('gMod').disabled=on||val('gTon')==='chrom';
-    const acc=on&&P.n.includes('[');if($('gAccN'))$('gAccN').disabled=!acc;
-    if($('gTr')){$('gTr').disabled=!(on&&P.transpo);[...$('gTr').options].forEach(o=>{if(o.value!=='orig'&&o.value!=='rnd')o.textContent=on&&P.mineur?MINN[+o.value+6]+' mineur':MAJN[+o.value+6];});}$('gFeel').disabled=on&&(!P.swing||(acc&&val('gAccN')!=='none'));}, // l'accompagnement jazz impose le swing
+    const acc=!on||P.n.includes('[');if($('gAccN'))$('gAccN').disabled=!acc;if($('gMotif'))$('gMotif').disabled=on;
+    if($('gTr')){$('gTr').disabled=!(on&&P.transpo);[...$('gTr').options].forEach(o=>{if(o.value!=='orig'&&o.value!=='rnd')o.textContent=on&&P.mineur?MINN[+o.value+6]+' mineur':MAJN[+o.value+6];});}$('gFeel').disabled=(on&&!P.swing)||(acc&&val('gAccN')==='swing2')||(on&&acc&&val('gAccN')!=='none');}, // l'accompagnement swing impose les croches ternaires
   // en mode « Niveaux », seuls les réglages d'affichage restent à la main
-  optsNiv:()=>opt('gPick','Sens du médiator',[['show','Affiché (⊓ vers le bas, V vers le haut)'],['hide','Caché']],'show')+opt('gRev','Réponse sur le manche',REV,'0.5')+'<label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="gSnd" checked> Entendre la note (jouée en même temps que toi)</label>',
+  optsNiv:()=>opt('gAccN','Accompagnement',ACCOPTS,'none')+opt('gPick','Sens du médiator',[['show','Affiché (⊓ vers le bas, V vers le haut)'],['hide','Caché']],'show')+opt('gRev','Réponse sur le manche',REV,'0.5')+'<label class="chk" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="gSnd" checked> Entendre la note (jouée en même temps que toi)</label>',
   niveaux:()=>NIV.notes,
   // les réglages d'un niveau ; quand il propose plusieurs zones ou plusieurs tonalités, on en tire une à chaque partition
-  lvParams:L=>({gRep:'',gTr:'orig',gAccN:'none',gArea:rnd(L.zones||['p0']),gTon:L.armures==='change'?'chrom':String(Math.max(0,LKEYS.findIndex(k=>k[3]===rnd(L.armures||[0])))),gMod:L.modulations||'none',gNiv:String(L.rythme||1),gAtt:String(L.attaques||'var'),gInt:String(L.intervalle||2),gArt:L.articulations||'none'}),
+  lvParams:L=>({gRep:'',gTr:'orig',gMotif:String(L.motifs||0),gArea:rnd(L.zones||['p0']),gTon:L.armures==='change'?'chrom':String(Math.max(0,LKEYS.findIndex(k=>k[3]===rnd(L.armures||[0])))),gMod:L.modulations||'none',gNiv:String(L.rythme||1),gAtt:String(L.attaques||'var'),gInt:String(L.intervalle||2),gArt:L.articulations||'none'}),
   make:()=>{
     const P0=REP.find(p=>p.id===val('gRep'))||null,tv=val('gTr'),P=P0&&P0.transpo&&tv&&tv!=='orig'?transposePiece(P0,tv==='rnd'?rnd(TRSIGS):+tv):P0,met=P?P.met:[4,4];
-    const accSt=P&&P.n.includes('[')&&!GRADE?val('gAccN'):'none', // mode noté : pas d'accompagnement, le micro n'entendrait que lui
-     swing=P?!!P.swing&&(SWING||accSt!=='none'):SWING,chrom=!P&&val('gTon')==='chrom',key=P?keyBySig(P.sig):chrom?LKEYS[0]:LKEYS[+val('gTon')],niv=+val('gNiv'),get=P?repMelody(P,val('gArea')):lectureMelody(val('gArea'),key,chrom,niv,+val('gInt'),val('gArt'),val('gAtt'),val('gMod'));
+    const accSt=(!P||P.n.includes('['))&&!GRADE?val('gAccN'):'none', // mode noté : pas d'accompagnement, le micro n'entendrait que lui
+     swing=P?!!P.swing&&(SWING||accSt!=='none'):SWING||accSt==='swing2',chrom=!P&&val('gTon')==='chrom',key=P?keyBySig(P.sig):chrom?LKEYS[0]:LKEYS[+val('gTon')],niv=+val('gNiv'),get=P?repMelody(P,val('gArea')):lectureMelody(val('gArea'),key,chrom,niv,+val('gInt'),val('gArt'),val('gAtt'),val('gMod'),{harm:accSt!=='none',chord4:accSt==='swing2',motif:+(val('gMotif')||0),fixedProg:niv<=4&&+(val('gMotif')||0)<=2});
     const A=LAREAS.find(a=>a[0]===val('gArea'));
     const board=(n,show)=>{const notes=show?n.locs.map(c=>({s:c.s,fr:c.fr,m:TUN[c.s]+c.fr,root:true,txt:n.name})):[];
       const s=A[0][0]==='s'&&!P?+A[0][1]:null;drawBoard($('gBoard'),{from:0,to:Math.max(12,A[3]||0,...notes.map(x=>x.fr)),notes,hlString:s,label:'Manche',focus:show&&n.locs.length?n.locs[0].fr:(A[2]||6)});};
