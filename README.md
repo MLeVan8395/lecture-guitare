@@ -16,7 +16,7 @@ L'appli fonctionne ensuite **hors ligne**, son compris. Elle se met à jour tout
 
 ## Ce qu'on y trouve
 
-Chaque exercice se travaille de deux façons : par **niveaux** (une progression toute faite, 20 niveaux pour la lecture de notes et 14 pour la lecture de grille) ou en **réglages libres**.
+Chaque exercice se travaille de deux façons : par **niveaux** (une progression toute faite, 31 niveaux pour la lecture de notes, du Mi à vide de la corde aiguë, le long de chaque corde, puis en 1re position, avant d'ajouter les altérations et 14 pour la lecture de grille) ou en **réglages libres**.
 
 | Onglet | Contenu |
 |---|---|
