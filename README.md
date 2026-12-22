@@ -43,7 +43,8 @@ Tempo lent, moyen ou rapide, réglable de 5 en 5 ; croches droites ou swing, et 
 - Basse électrique (`sons/basse`) : échantillons de [Karoryfer Samples](https://www.karoryfer.com/karoryfer-samples), mis en forme par Nicholaus Brosowsky ([tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments)), licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.fr). Fichiers raccourcis et convertis en mono.
 - Batterie (`sons/batterie`) : Virtuosity Drums, domaine public ([CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.fr)).
 - Contrebasse en pizzicato (`sons/contrebasse`) : [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) de Versilian Studios, domaine public (CC0). Fichiers raccourcis, normalisés et convertis en mono.
-- Les notes et accords, le métronome, le pad et l'orgue sont des sons de synthèse fabriqués par l'appli.
+- Guitare jazz en son clair (`sons/guitare-jazz`) : la même que dans la Boîte à outils guitare, entièrement calculée par `generer.py` (aucun enregistrement).
+- Le métronome, le pad et l'orgue sont des sons de synthèse fabriqués par l'appli.
 
 ## Licence
 
